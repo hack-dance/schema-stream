@@ -32,7 +32,6 @@ const markdownExtensionPattern = /\.md$/i
 const indexRoutePattern = /(?:^|\/)index$/
 const stagedLinkPattern = /(!?\[[^\]]*\]\()([^)\s]+)((?:\s+["'][^)]*["'])?\))/g
 const currentDirectoryPattern = /^\.$/
-const linkedImageLinePattern = /^\[!\[[^\]]*\]\([^)]+\)\]\([^)]+\)\r?\n/gm
 const canonicalDemoImageUrl =
   "https://raw.githubusercontent.com/hack-dance/schema-stream/main/docs/assets/schema-stream-demo.gif"
 export const stagedDemoAssetNames = [
@@ -67,7 +66,7 @@ const preferredNavigationOrder: Readonly<Record<string, readonly string[]>> = {
 
 const fallbackDescriptions: Readonly<Record<string, string>> = {
   "CHANGELOG.md": "Release history and versioned changes for Schema Stream.",
-  "README.md": "Progressively parse streamed JSON into typed, schema-shaped snapshots.",
+  "docs/README.md": "Progressively parse streamed JSON into typed, schema-shaped snapshots.",
   "docs/reference/api.md": "Generated TypeScript reference for every public Schema Stream export."
 }
 
@@ -87,7 +86,6 @@ export function collectCanonicalDocuments(): Array<{
   source: string
 }> {
   const documents = [
-    { destinationRelative: "index.md", source: join(repositoryRoot, "README.md") },
     { destinationRelative: "changelog.md", source: join(repositoryRoot, "CHANGELOG.md") }
   ]
   const glob = new Bun.Glob("**/*.md")
@@ -169,7 +167,9 @@ function addStagingFrontmatter(content: string, source: string): string {
     return content
   }
 
-  const title = extractTitle(content, source)
+  // Changesets uses the package name as the changelog heading.
+  const title =
+    source === join(repositoryRoot, "CHANGELOG.md") ? "Changelog" : extractTitle(content, source)
   const description = extractDescription(content, source)
   const withoutFirstHeading = content
     .replace(headingPattern, "")
@@ -177,15 +177,13 @@ function addStagingFrontmatter(content: string, source: string): string {
   return `---\ntitle: ${JSON.stringify(title)}\ndescription: ${JSON.stringify(description)}\n---\n\n${withoutFirstHeading}`
 }
 
-/** Removes repository badges and points the README demo at the locally staged asset. */
+/** Points the getting started demo at the locally staged asset. */
 function normalizeStagedMedia(content: string, source: string): string {
-  if (source !== join(repositoryRoot, "README.md")) {
+  if (source !== join(canonicalDocsRoot, "README.md")) {
     return content
   }
 
-  return content
-    .replace(linkedImageLinePattern, "")
-    .replace(canonicalDemoImageUrl, "/generated/schema-stream-demo.gif")
+  return content.replace(canonicalDemoImageUrl, "/generated/schema-stream-demo.gif")
 }
 
 async function isDirectory(path: string): Promise<boolean> {

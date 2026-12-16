@@ -18,8 +18,9 @@ interface RouteMetadataOptions {
 export function createRouteMetadata({
   description = DESCRIPTION,
   path,
-  title
+  title: pageTitle
 }: RouteMetadataOptions): Metadata {
+  const title = `${pageTitle} - schema-stream`
   const url = new URL(path, SITE_URL).href
 
   return {

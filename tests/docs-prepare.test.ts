@@ -60,7 +60,12 @@ describe("public documentation corpus", () => {
 
     expect(sources).not.toContain(join(repositoryRoot, "CONTRIBUTING.md"))
     expect(sources.some(path => path.startsWith(benchmarkRoot))).toBe(false)
-    expect(sources).toContain(join(repositoryRoot, "README.md"))
+    expect(sources).not.toContain(join(repositoryRoot, "README.md"))
+  })
+
+  test("uses the full getting started guide for the docs index", () => {
+    const index = collectCanonicalDocuments().find(page => page.destinationRelative === "index.md")
+    expect(index?.source).toBe(join(repositoryRoot, "docs", "README.md"))
   })
 
   test("stages the README loop and docs video from canonical media", async () => {
