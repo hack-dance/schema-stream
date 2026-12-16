@@ -22,6 +22,7 @@ export default function HomePage() {
     name: "schema-stream",
     programmingLanguage: "TypeScript",
     runtimePlatform: ["Bun", "Node.js"],
+    sameAs: [NPM_URL],
     url: SITE_URL
   }
   /** Prevent a future `<` in metadata from terminating the structured-data script element. */

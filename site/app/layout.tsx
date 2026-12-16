@@ -5,7 +5,7 @@ import { GeistMono } from "geist/font/mono"
 import { GeistSans } from "geist/font/sans"
 import type { Metadata, Viewport } from "next"
 import type { ReactNode } from "react"
-import { DESCRIPTION, SITE_URL } from "@/lib/site"
+import { DESCRIPTION, HOME_TITLE, SITE_URL } from "@/lib/site"
 import "./global.css"
 
 export const metadata: Metadata = {
@@ -28,19 +28,16 @@ export const metadata: Metadata = {
   openGraph: {
     description: DESCRIPTION,
     siteName: "schema-stream",
-    title: "schema-stream",
+    title: HOME_TITLE,
     type: "website",
     url: SITE_URL
   },
   robots: { follow: true, index: true },
-  title: {
-    default: "schema-stream - Progressive typed JSON snapshots",
-    template: "%s - schema-stream"
-  },
+  title: HOME_TITLE,
   twitter: {
     card: "summary_large_image",
     description: DESCRIPTION,
-    title: "schema-stream"
+    title: HOME_TITLE
   }
 }
 

@@ -1,13 +1,19 @@
 {
   "name": "schema-stream",
   "version": "4.2.0",
-  "description": "Progressively parse streamed JSON into typed, schema-shaped snapshots",
+  "description": "schema-stream: a streaming JSON parser for TypeScript that uses Zod schemas to shape progressive snapshots",
   "keywords": [
     "ai",
     "json",
     "llm",
+    "json-streaming",
+    "partial-json",
+    "schema-stream",
+    "schema stream",
+    "stream-parser",
     "streaming",
     "structured-output",
+    "typescript",
     "web-streams",
     "zod"
   ],

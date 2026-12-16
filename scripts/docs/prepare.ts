@@ -32,7 +32,6 @@ const markdownExtensionPattern = /\.md$/i
 const indexRoutePattern = /(?:^|\/)index$/
 const stagedLinkPattern = /(!?\[[^\]]*\]\()([^)\s]+)((?:\s+["'][^)]*["'])?\))/g
 const currentDirectoryPattern = /^\.$/
-const linkedImageLinePattern = /^\[!\[[^\]]*\]\([^)]+\)\]\([^)]+\)\r?\n/gm
 const canonicalDemoImageUrl =
   "https://raw.githubusercontent.com/hack-dance/schema-stream/main/docs/assets/schema-stream-demo.gif"
 export const stagedDemoAssetNames = [
@@ -67,7 +66,7 @@ const preferredNavigationOrder: Readonly<Record<string, readonly string[]>> = {
 
 const fallbackDescriptions: Readonly<Record<string, string>> = {
   "CHANGELOG.md": "Release history and versioned changes for Schema Stream.",
-  "README.md": "Progressively parse streamed JSON into typed, schema-shaped snapshots.",
+  "docs/index.md": "Progressively parse streamed JSON into typed, schema-shaped snapshots.",
   "docs/reference/api.md": "Generated TypeScript reference for every public Schema Stream export."
 }
 
@@ -87,7 +86,6 @@ export function collectCanonicalDocuments(): Array<{
   source: string
 }> {
   const documents = [
-    { destinationRelative: "index.md", source: join(repositoryRoot, "README.md") },
     { destinationRelative: "changelog.md", source: join(repositoryRoot, "CHANGELOG.md") }
   ]
   const glob = new Bun.Glob("**/*.md")
@@ -169,7 +167,9 @@ function addStagingFrontmatter(content: string, source: string): string {
     return content
   }
 
-  const title = extractTitle(content, source)
+  // Changesets uses the package name as the changelog heading.
+  const title =
+    source === join(repositoryRoot, "CHANGELOG.md") ? "Changelog" : extractTitle(content, source)
   const description = extractDescription(content, source)
   const withoutFirstHeading = content
     .replace(headingPattern, "")
@@ -177,15 +177,13 @@ function addStagingFrontmatter(content: string, source: string): string {
   return `---\ntitle: ${JSON.stringify(title)}\ndescription: ${JSON.stringify(description)}\n---\n\n${withoutFirstHeading}`
 }
 
-/** Removes repository badges and points the README demo at the locally staged asset. */
+/** Points the getting started demo at the locally staged asset. */
 function normalizeStagedMedia(content: string, source: string): string {
-  if (source !== join(repositoryRoot, "README.md")) {
+  if (source !== join(canonicalDocsRoot, "index.md")) {
     return content
   }
 
-  return content
-    .replace(linkedImageLinePattern, "")
-    .replace(canonicalDemoImageUrl, "/generated/schema-stream-demo.gif")
+  return content.replace(canonicalDemoImageUrl, "/generated/schema-stream-demo.gif")
 }
 
 async function isDirectory(path: string): Promise<boolean> {
@@ -249,26 +247,20 @@ function resolveLocalTarget({
   return pathPart ? resolve(dirname(source), decodeURIComponent(pathPart)) : undefined
 }
 
-function routeRelativePath(from: string, to: string): string {
-  const withoutExtension = toPosixPath(relative(dirname(from), to)).replace(
-    markdownExtensionPattern,
-    ""
-  )
-  const withoutIndex = withoutExtension.replace(indexRoutePattern, "")
-  if (!withoutIndex) {
-    return "."
-  }
-  return withoutIndex.startsWith(".") ? withoutIndex : `./${withoutIndex}`
+/** Index pages have no trailing slash, so sibling links must resolve from the site root. */
+function docsRoute(destination: string): string {
+  const slug = toPosixPath(relative(stagedDocsRoot, destination))
+    .replace(markdownExtensionPattern, "")
+    .replace(indexRoutePattern, "")
+  return slug ? `/docs/${slug}` : "/docs"
 }
 
 function rewriteTarget({
-  destination,
   rawTarget,
   repositoryTargets,
   source,
   sourceToDestination
 }: {
-  destination: string
   rawTarget: string
   repositoryTargets: ReadonlyMap<string, boolean>
   source: string
@@ -283,10 +275,12 @@ function rewriteTarget({
   const hashIndex = unwrappedTarget.indexOf("#")
   const hash = hashIndex === -1 ? "" : unwrappedTarget.slice(hashIndex)
   const stagedTarget =
-    sourceToDestination.get(target) ?? sourceToDestination.get(join(target, "README.md"))
+    sourceToDestination.get(target) ??
+    sourceToDestination.get(join(target, "README.md")) ??
+    sourceToDestination.get(join(target, "index.md"))
   let rewritten: string | undefined
   if (stagedTarget) {
-    rewritten = `${routeRelativePath(destination, stagedTarget)}${hash}`
+    rewritten = `${docsRoute(stagedTarget)}${hash}`
   } else {
     const repositoryRelative = toPosixPath(relative(repositoryRoot, target))
     if (!repositoryRelative.startsWith("..") && repositoryTargets.has(target)) {
@@ -307,13 +301,11 @@ function rewriteTarget({
  */
 export function rewriteStagedLinks({
   content,
-  destination,
   repositoryTargets,
   source,
   sourceToDestination
 }: {
   content: string
-  destination: string
   repositoryTargets: ReadonlyMap<string, boolean>
   source: string
   sourceToDestination: ReadonlyMap<string, string>
@@ -325,7 +317,6 @@ export function rewriteStagedLinks({
     suffix: string
   ): string => {
     const rewrittenTarget = rewriteTarget({
-      destination,
       rawTarget,
       repositoryTargets,
       source,
@@ -423,7 +414,6 @@ async function main(): Promise<void> {
       const normalizedSourceContent = normalizeStagedMedia(sourceContent, canonical.source)
       const content = rewriteStagedLinks({
         content: addStagingFrontmatter(normalizedSourceContent, canonical.source),
-        destination,
         repositoryTargets,
         source: canonical.source,
         sourceToDestination

@@ -4,7 +4,7 @@ import { repositoryRoot } from "./config"
 
 const pollIntervalMs = 350
 const maxRetryIntervalMs = 5000
-const canonicalRootFiles = ["README.md", "CHANGELOG.md"] as const
+const canonicalRootFiles = ["CHANGELOG.md"] as const
 const watchedGlobs = ["docs/**/*", "src/**/*.ts"] as const
 
 function collectWatchedFiles(): string[] {
