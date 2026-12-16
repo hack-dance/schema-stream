@@ -247,26 +247,20 @@ function resolveLocalTarget({
   return pathPart ? resolve(dirname(source), decodeURIComponent(pathPart)) : undefined
 }
 
-function routeRelativePath(from: string, to: string): string {
-  const withoutExtension = toPosixPath(relative(dirname(from), to)).replace(
-    markdownExtensionPattern,
-    ""
-  )
-  const withoutIndex = withoutExtension.replace(indexRoutePattern, "")
-  if (!withoutIndex) {
-    return "."
-  }
-  return withoutIndex.startsWith(".") ? withoutIndex : `./${withoutIndex}`
+/** Index pages have no trailing slash, so sibling links must resolve from the site root. */
+function docsRoute(destination: string): string {
+  const slug = toPosixPath(relative(stagedDocsRoot, destination))
+    .replace(markdownExtensionPattern, "")
+    .replace(indexRoutePattern, "")
+  return slug ? `/docs/${slug}` : "/docs"
 }
 
 function rewriteTarget({
-  destination,
   rawTarget,
   repositoryTargets,
   source,
   sourceToDestination
 }: {
-  destination: string
   rawTarget: string
   repositoryTargets: ReadonlyMap<string, boolean>
   source: string
@@ -281,10 +275,12 @@ function rewriteTarget({
   const hashIndex = unwrappedTarget.indexOf("#")
   const hash = hashIndex === -1 ? "" : unwrappedTarget.slice(hashIndex)
   const stagedTarget =
-    sourceToDestination.get(target) ?? sourceToDestination.get(join(target, "README.md"))
+    sourceToDestination.get(target) ??
+    sourceToDestination.get(join(target, "README.md")) ??
+    sourceToDestination.get(join(target, "index.md"))
   let rewritten: string | undefined
   if (stagedTarget) {
-    rewritten = `${routeRelativePath(destination, stagedTarget)}${hash}`
+    rewritten = `${docsRoute(stagedTarget)}${hash}`
   } else {
     const repositoryRelative = toPosixPath(relative(repositoryRoot, target))
     if (!repositoryRelative.startsWith("..") && repositoryTargets.has(target)) {
@@ -305,13 +301,11 @@ function rewriteTarget({
  */
 export function rewriteStagedLinks({
   content,
-  destination,
   repositoryTargets,
   source,
   sourceToDestination
 }: {
   content: string
-  destination: string
   repositoryTargets: ReadonlyMap<string, boolean>
   source: string
   sourceToDestination: ReadonlyMap<string, string>
@@ -323,7 +317,6 @@ export function rewriteStagedLinks({
     suffix: string
   ): string => {
     const rewrittenTarget = rewriteTarget({
-      destination,
       rawTarget,
       repositoryTargets,
       source,
@@ -421,7 +414,6 @@ async function main(): Promise<void> {
       const normalizedSourceContent = normalizeStagedMedia(sourceContent, canonical.source)
       const content = rewriteStagedLinks({
         content: addStagingFrontmatter(normalizedSourceContent, canonical.source),
-        destination,
         repositoryTargets,
         source: canonical.source,
         sourceToDestination

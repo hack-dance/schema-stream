@@ -8,7 +8,6 @@ import {
 
 const repositoryRoot = join(import.meta.dir, "..")
 const source = join(repositoryRoot, "docs", "integrations", "link-probe.md")
-const destination = join(repositoryRoot, "site", "content", "docs", "integrations", "link-probe.md")
 const exampleTarget = join(repositoryRoot, "examples", "progressive-json.ts")
 const canonicalTarget = join(repositoryRoot, "docs", "snapshot-policies.md")
 const stagedTarget = join(repositoryRoot, "site", "content", "docs", "snapshot-policies.md")
@@ -16,7 +15,6 @@ const stagedTarget = join(repositoryRoot, "site", "content", "docs", "snapshot-p
 function rewrite(content: string): string {
   return rewriteStagedLinks({
     content,
-    destination,
     repositoryTargets: new Map([[exampleTarget, false]]),
     source,
     sourceToDestination: new Map([[canonicalTarget, stagedTarget]])
@@ -43,7 +41,26 @@ describe("documentation staging links", () => {
       "[policies]: <../snapshot-policies.md#modes>"
     ].join("\n")
 
-    expect(rewrite(content)).toContain("[policies]: <../snapshot-policies#modes>")
+    expect(rewrite(content)).toContain("[policies]: </docs/snapshot-policies#modes>")
+  })
+
+  test("links from index pages resolve under their own route without a trailing slash", () => {
+    const content = rewriteStagedLinks({
+      content: "[Policies](./snapshot-policies.md) and [Integrations](./integrations/)",
+      repositoryTargets: new Map(),
+      source: join(repositoryRoot, "docs", "index.md"),
+      sourceToDestination: new Map([
+        [canonicalTarget, stagedTarget],
+        [
+          join(repositoryRoot, "docs", "integrations", "README.md"),
+          join(repositoryRoot, "site", "content", "docs", "integrations", "index.md")
+        ]
+      ])
+    })
+
+    expect(content).toBe(
+      "[Policies](/docs/snapshot-policies) and [Integrations](/docs/integrations)"
+    )
   })
 
   test("preserves external reference definitions", () => {
