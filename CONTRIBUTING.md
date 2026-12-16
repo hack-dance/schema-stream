@@ -48,7 +48,7 @@ runtime injection, provider selection, and the exact verification contract.
 
 ## Documentation
 
-Keep `README.md` short for GitHub and npm. Edit `docs/README.md` for the getting started guide.
+Keep `README.md` short for GitHub and npm. Edit `docs/index.md` for the getting started guide.
 The public guides under `docs/` and `CHANGELOG.md` feed [schema.stream](https://schema.stream/).
 Do not edit the ignored `site/content/docs/`
 staging directory directly. `CONTRIBUTING.md`, `docs/benchmarks/`, and `archive/` are intentionally

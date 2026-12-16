@@ -16,6 +16,12 @@ if [[ -z "$TARBALL" ]]; then
   exit 1
 fi
 
+tar -xOzf "$TARBALL" package/README.md | cmp - "$ROOT/README.md"
+if tar -tzf "$TARBALL" | grep -Ex 'package/docs/(README|index)\.md'; then
+  echo "schema-stream tarball includes the full site guide" >&2
+  exit 1
+fi
+
 if [[ "$(tar -tzf "$TARBALL")" != *"package/docs/snapshot-policies.md"* ]]; then
   echo "schema-stream tarball is missing snapshot policy documentation" >&2
   exit 1

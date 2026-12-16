@@ -66,7 +66,7 @@ const preferredNavigationOrder: Readonly<Record<string, readonly string[]>> = {
 
 const fallbackDescriptions: Readonly<Record<string, string>> = {
   "CHANGELOG.md": "Release history and versioned changes for Schema Stream.",
-  "docs/README.md": "Progressively parse streamed JSON into typed, schema-shaped snapshots.",
+  "docs/index.md": "Progressively parse streamed JSON into typed, schema-shaped snapshots.",
   "docs/reference/api.md": "Generated TypeScript reference for every public Schema Stream export."
 }
 
@@ -179,7 +179,7 @@ function addStagingFrontmatter(content: string, source: string): string {
 
 /** Points the getting started demo at the locally staged asset. */
 function normalizeStagedMedia(content: string, source: string): string {
-  if (source !== join(canonicalDocsRoot, "README.md")) {
+  if (source !== join(canonicalDocsRoot, "index.md")) {
     return content
   }
 
